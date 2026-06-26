@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>簽到表</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      width: 100%;
+      max-width: 560px;
+      padding: 36px 32px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.7rem;
+      color: #1a202c;
+      margin-bottom: 4px;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #718096;
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+    }
+
+    .form-group { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], input[type="datetime-local"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      color: #2d3748;
+      background: #f7fafc;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #4299e1; background: #fff; }
+
+    .signature-box {
+      border: 2px dashed #a0aec0;
+      border-radius: 10px;
+      background: #f7fafc;
+      position: relative;
+      overflow: hidden;
+    }
+    .signature-box canvas {
+      display: block;
+      width: 100%;
+      height: 160px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .sig-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      padding: 6px 10px;
+      border-top: 1px solid #e2e8f0;
+      background: #edf2f7;
+    }
+    .btn-clear {
+      font-size: 0.78rem;
+      padding: 4px 12px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      background: #e53e3e;
+      color: #fff;
+    }
+    .btn-clear:hover { background: #c53030; }
+
+    .sig-placeholder {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #a0aec0;
+      font-size: 0.88rem;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .btn-submit {
+      flex: 1;
+      padding: 13px;
+      background: #3182ce;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: background 0.2s;
+    }
+    .btn-submit:hover { background: #2b6cb0; }
+    .btn-submit:disabled { background: #a0aec0; cursor: not-allowed; }
+
+    .btn-reset {
+      padding: 13px 20px;
+      background: #edf2f7;
+      color: #4a5568;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-reset:hover { background: #e2e8f0; }
+
+    .status-msg {
+      margin-top: 16px;
+      padding: 20px 16px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: none;
+      text-align: center;
+      line-height: 1.8;
+    }
+    .status-msg.success { background: #c6f6d5; color: #276749; display: block; }
+    .status-msg.error   { background: #fed7d7; color: #9b2c2c; display: block; }
+    .status-msg.loading { background: #bee3f8; color: #2c5282; display: block; }
+
+    .progress-wrap {
+      margin: 12px auto 4px;
+      width: 90%;
+      background: #b2f5ea;
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: #2b6cb0;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+    .count-row {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #2b6cb0;
+      margin: 6px 0 2px;
+    }
+    .remain-row {
+      font-size: 0.85rem;
+      color: #4a5568;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>📋 簽到表</h1>
+  <p class="subtitle">每次簽到記錄一堂課</p>
+
+  <div class="form-group">
+    <label for="name">姓名 <span style="color:#e53e3e">*</span></label>
+    <input type="text" id="name" placeholder="請輸入您的姓名" autocomplete="off" />
+  </div>
+
+  <div class="form-group">
+    <label for="signinTime">簽到時間</label>
+    <input type="datetime-local" id="signinTime" readonly style="background:#edf2f7; color:#718096;" />
+  </div>
+
+  <div class="form-group">
+    <label>手寫簽名 <span style="color:#e53e3e">*</span></label>
+    <div class="signature-box">
+      <span class="sig-placeholder" id="sigPlaceholder">請在此區域簽名</span>
+      <canvas id="sigCanvas"></canvas>
+      <div class="sig-toolbar">
+        <button class="btn-clear" onclick="clearSignature()">清除簽名</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-submit" id="submitBtn" onclick="submitSignin()">✔ 確認簽到</button>
+    <button class="btn-reset" onclick="resetForm()">重填</button>
+  </div>
+
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<script>
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxr0oVGaqyJ-TTsjK7mFN8UGiuYnt3yZ9TxukrGBM-DXbbSi2_gMaDTcRzehYXX6es/exec';
+
+  function formatLocal(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  const timeInput = document.getElementById('signinTime');
+  timeInput.value = formatLocal(new Date());
+  setInterval(() => { timeInput.value = formatLocal(new Date()); }, 30000);
+
+  const canvas = document.getElementById('sigCanvas');
+  const ctx = canvas.getContext('2d');
+  let drawing = false, hasSig = false;
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const scale = window.devicePixelRatio || 1;
+    canvas.width  = rect.width  * scale;
+    canvas.height = rect.height * scale;
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#1a202c';
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap  = 'round';
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    if (e.touches) return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+  function startDraw(e) { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+  function draw(e) {
+    if (!drawing) return; e.preventDefault();
+    const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke();
+    hasSig = true; document.getElementById('sigPlaceholder').style.display = 'none';
+  }
+  function endDraw(e) { e.preventDefault(); drawing = false; }
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', endDraw);
+  canvas.addEventListener('mouseleave', endDraw);
+  canvas.addEventListener('touchstart', startDraw, { passive: false });
+  canvas.addEventListener('touchmove',  draw,      { passive: false });
+  canvas.addEventListener('touchend',   endDraw);
+
+  function clearSignature() {
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    hasSig = false;
+    document.getElementById('sigPlaceholder').style.display = '';
+  }
+
+  function showStatus(html, type) {
+    const el = document.getElementById('statusMsg');
+    el.innerHTML = html;
+    el.className = `status-msg ${type}`;
+  }
+
+  async function submitSignin() {
+    const name = document.getElementById('name').value.trim();
+    const time = document.getElementById('signinTime').value;
+    if (!name)   { showStatus('請填寫姓名', 'error'); return; }
+    if (!hasSig) { showStatus('請先完成手寫簽名', 'error'); return; }
+
+    const sigDataUrl = canvas.toDataURL('image/png');
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    showStatus('上傳中，請稍候⋯', 'loading');
+
+    const payload = { name, time: time.replace('T', ' '), signature: sigDataUrl, event: '簽到' };
+
+    try {
+      const res  = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+      const json = await res.json();
+
+      if (json.result === 'success') {
+        const attended = json.attended ?? 0;
+        const total    = json.total    ?? '?';
+        const remain   = typeof total === 'number' ? total - attended : '?';
+        const pct      = typeof total === 'number' ? Math.min(100, Math.round(attended / total * 100)) : 0;
+
+        showStatus(
+          `✅ <strong>${name}</strong> 簽到成功！<br>` +
+          `時間：${payload.time}<br>` +
+          `<span class="count-row">${attended} 堂 / 共 ${total} 堂</span>` +
+          `<div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>` +
+          `<span class="remain-row">剩餘 ${remain} 堂</span>`,
+          'success'
+        );
+        resetForm(false);
+      } else {
+        throw new Error(json.error || '伺服器回傳錯誤');
+      }
+    } catch (err) {
+      showStatus(`❌ ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function resetForm(clearMsg = true) {
+    document.getElementById('name').value = '';
+    timeInput.value = formatLocal(new Date());
+    clearSignature();
+    if (clearMsg) document.getElementById('statusMsg').className = 'status-msg';
+  }
+</script>
+</body>
+</html>
